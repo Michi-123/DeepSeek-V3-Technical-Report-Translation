@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DeepSeek-V3 GRPO セクション 対訳</title>
+<style>
+  :root {
+    --bg: #121212;
+    --fg: #e0e0e0;
+    --muted: #9e9e9e;
+    --accent: #90caf9;
+    --border: #333;
+    --card: #1e1e1e;
+  }
+  * { box-sizing: border-box; }
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: "Noto Sans JP", "Hiragino Sans", "Yu Gothic", sans-serif;
+    line-height: 1.8;
+    margin: 0;
+    padding: 2rem 1rem 4rem;
+  }
+  .container { max-width: 900px; margin: 0 auto; }
+  h1 { font-size: 1.5rem; border-bottom: 2px solid var(--accent); padding-bottom: .5rem; }
+  h2 { font-size: 1.2rem; color: var(--accent); margin-top: 2.5rem; }
+  .pair { margin: 1.5rem 0; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .orig, .trans { padding: 1rem 1.2rem; }
+  .orig { background: var(--card); border-bottom: 1px solid var(--border); color: var(--muted); font-size: .92rem; }
+  .orig::before { content: "原文"; display: inline-block; font-size: .7rem; background: #333; color: var(--accent); padding: .1rem .5rem; border-radius: 4px; margin-bottom: .5rem; }
+  .trans::before { content: "日本語訳"; display: inline-block; font-size: .7rem; background: #1b3a4b; color: var(--accent); padding: .1rem .5rem; border-radius: 4px; margin-bottom: .5rem; }
+  .math { font-family: "Latin Modern Math", "Cambria Math", serif; color: #fff; background: #1a1a1a; padding: 0 .2rem; border-radius: 3px; }
+  pre {
+    background: #1a1a1a;
+    padding: 1rem;
+    border-radius: 6px;
+    overflow-x: auto;
+    color: #e0e0e0;
+    font-size: .9rem;
+    line-height: 1.6;
+  }
+  .note { font-size: .85rem; color: var(--muted); border-top: 1px solid var(--border); margin-top: 2rem; padding-top: 1rem; }
+</style>
+</head>
+<body>
+<div class="container">
+
+<h1>DeepSeek-V3 Technical Report — 5.2.2 Group Relative Policy Optimization</h1>
+<p style="color:var(--muted);">arXiv:2412.19437v2 &nbsp;|&nbsp; セクション5.2.2の対訳</p>
+
+<!-- ===================== 導入 ===================== -->
+<div class="pair">
+<div class="orig">
+Similar to DeepSeek-V2 (DeepSeek-AI, 2024c), we adopt Group Relative Policy Optimization (GRPO) (Shao et al., 2024), which foregoes the critic model that is typically with the same size as the policy model, and estimates the baseline from group scores instead. Specifically, for each question <span class="math">q</span>, GRPO samples a group of outputs <span class="math">{o_1, o_2, ⋯, o_G}</span> from the old policy model <span class="math">π_{θ_{old}}</span> and then optimizes the policy model <span class="math">π_θ</span> by maximizing the following objective:
+</div>
+<div class="trans">
+DeepSeek-V2（DeepSeek-AI, 2024c）と同様に、我々はGroup Relative Policy Optimization（GRPO）（Shao et al., 2024）を採用している。これは通常ポリシーモデルと同じサイズであるクリティックモデルを省略し、代わりにグループスコアからベースラインを推定するものである。具体的には、各質問<span class="math">q</span>について、GRPOは旧ポリシーモデル<span class="math">π_{θ_{old}}</span>から出力のグループ<span class="math">{o_1, o_2, ⋯, o_G}</span>をサンプリングし、次に以下の目的関数を最大化することでポリシーモデル<span class="math">π_θ</span>を最適化する：
+</div>
+</div>
+
+<!-- ===================== 式(26) ===================== -->
+<h2>目的関数（式26）</h2>
+<pre>
+\[
+\begin{split}
+\mathcal{J}_{GRPO}(\theta) &= \mathbb{E}_{[q \sim P(Q), \{o_i\}_{i=1}^{G} \sim \pi_{\theta_{old}}(O|q)]} \\
+&\frac{1}{G}\sum_{i=1}^{G}\left(\min\left(\frac{\pi_{\theta}(o_{i}|q)}{\pi_{\theta_{old}}(o_{i}|q)}A_{i},\text{clip}\left(\frac{\pi_{\theta}(o_{i}|q)}{\pi_{\theta_{old}}(o_{i}|q)},1-\varepsilon,1+\varepsilon\right)A_{i}\right)-\beta\mathbb{D}_{KL}\left(\pi_{\theta}||\pi_{ref}\right)\right),
+\end{split}
+\tag{26}
+\]
+</pre>
+
+<!-- ===================== 式(27) ===================== -->
+<h2>KLダイバージェンス（式27）</h2>
+<pre>
+\[
+\mathbb{D}_{KL}\left(\pi_{\theta}||\pi_{ref}\right)=\frac{\pi_{ref}(o_{i}|q)}{\pi_{\theta}(o_{i}|q)}-\log\frac{\pi_{ref}(o_{i}|q)}{\pi_{\theta}(o_{i}|q)}-1,
+\tag{27}
+\]
+</pre>
+
+<!-- ===================== ハイパーパラメータとadvantage ===================== -->
+<div class="pair">
+<div class="orig">
+where <span class="math">ε</span> and <span class="math">β</span> are hyper-parameters; <span class="math">π_{ref}</span> is the reference model; and <span class="math">A_i</span> is the advantage, derived from the rewards <span class="math">{r_1, r_2, …, r_G}</span> corresponding to the outputs within each group:
+</div>
+<div class="trans">
+ここで、<span class="math">ε</span>と<span class="math">β</span>はハイパーパラメータ、<span class="math">π_{ref}</span>は参照モデル、<span class="math">A_i</span>は各グループ内の出力に対応する報酬<span class="math">{r_1, r_2, …, r_G}</span>から導出されるアドバンテージである：
+</div>
+</div>
+
+<!-- ===================== 式(28) ===================== -->
+<h2>アドバンテージ計算（式28）</h2>
+<pre>
+\[
+A_{i}=\frac{r_{i}-{\operatorname{mean}(\{r_{1},r_{2},\cdots,r_{G}\})}}{{\operatorname{std}(\{r_{1},r_{2},\cdots,r_{G}\})}}.
+\tag{28}
+\]
+</pre>
+
+<!-- ===================== 多様なドメインのプロンプト ===================== -->
+<div class="pair">
+<div class="orig">
+We incorporate prompts from diverse domains, such as coding, math, writing, role-playing, and question answering, during the RL process. This approach not only aligns the model more closely with human preferences but also enhances performance on benchmarks, especially in scenarios where available SFT data are limited.
+</div>
+<div class="trans">
+我々はRLプロセス中に、コーディング、数学、執筆、ロールプレイング、質問応答など、多様なドメインからのプロンプトを組み込んでいる。このアプローチは、モデルを人間の選好にさらに近づけるだけでなく、特に利用可能なSFTデータが限られているシナリオにおいて、ベンチマークでの性能を向上させる。
+</div>
+</div>
+
+<p class="note">
+※ 本対訳は、DeepSeek-V3 Technical Report（arXiv:2412.19437v2）のセクション5.2.2「Group Relative Policy Optimization」の記載に基づく。式番号は原文の(26)〜(28)に対応。図版は当該セクションに存在しないため、図版番号の代替表示は省略した。
+</p>
+
+</div>
+</body>
+</html>
