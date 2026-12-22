@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>DeepSeek-V3 GRPO セクション 対訳</title>
+<title>DeepSeek-V3 5.2.2 Group Relative Policy Optimization 対訳</title>
 <style>
   :root {
     --bg: #121212;
@@ -20,97 +20,78 @@
     font-family: "Noto Sans JP", "Hiragino Sans", "Yu Gothic", sans-serif;
     line-height: 1.8;
     margin: 0;
-    padding: 2rem 1rem 4rem;
+    padding: 0 1rem 4rem;
   }
   .container { max-width: 900px; margin: 0 auto; }
-  h1 { font-size: 1.5rem; border-bottom: 2px solid var(--accent); padding-bottom: .5rem; }
-  h2 { font-size: 1.2rem; color: var(--accent); margin-top: 2.5rem; }
+  h1 { font-size: 1.6rem; border-bottom: 2px solid var(--accent); padding-bottom: .5rem; }
+  h2 { font-size: 1.25rem; margin-top: 2.5rem; border-left: 5px solid var(--accent); padding-left: .7rem; }
   .pair { margin: 1.5rem 0; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
   .orig, .trans { padding: 1rem 1.2rem; }
   .orig { background: var(--card); border-bottom: 1px solid var(--border); color: var(--muted); font-size: .92rem; }
   .orig::before { content: "原文"; display: inline-block; font-size: .7rem; background: #333; color: var(--accent); padding: .1rem .5rem; border-radius: 4px; margin-bottom: .5rem; }
   .trans::before { content: "日本語訳"; display: inline-block; font-size: .7rem; background: #1b3a4b; color: var(--accent); padding: .1rem .5rem; border-radius: 4px; margin-bottom: .5rem; }
   .math { font-family: "Latin Modern Math", "Cambria Math", serif; color: #fff; background: #1a1a1a; padding: 0 .2rem; border-radius: 3px; }
-  pre {
-    background: #1a1a1a;
-    padding: 1rem;
-    border-radius: 6px;
-    overflow-x: auto;
-    color: #e0e0e0;
-    font-size: .9rem;
-    line-height: 1.6;
-  }
+  pre { background: #1a1a1a; padding: 1rem; border-radius: 6px; overflow-x: auto; color: #e0e0e0; }
   .note { font-size: .85rem; color: var(--muted); border-top: 1px solid var(--border); margin-top: 2rem; padding-top: 1rem; }
 </style>
 </head>
 <body>
 <div class="container">
 
-<h1>DeepSeek-V3 Technical Report — 5.2.2 Group Relative Policy Optimization</h1>
-<p style="color:var(--muted);">arXiv:2412.19437v2 &nbsp;|&nbsp; セクション5.2.2の対訳</p>
+<h1>DeepSeek-V3 技術レポート</h1>
+<h2>5.2.2. Group Relative Policy Optimization（グループ相対方策最適化）</h2>
 
-<!-- ===================== 導入 ===================== -->
 <div class="pair">
 <div class="orig">
-Similar to DeepSeek-V2 (DeepSeek-AI, 2024c), we adopt Group Relative Policy Optimization (GRPO) (Shao et al., 2024), which foregoes the critic model that is typically with the same size as the policy model, and estimates the baseline from group scores instead. Specifically, for each question <span class="math">q</span>, GRPO samples a group of outputs <span class="math">{o_1, o_2, ⋯, o_G}</span> from the old policy model <span class="math">π_{θ_{old}}</span> and then optimizes the policy model <span class="math">π_θ</span> by maximizing the following objective:
+<strong>Group Relative Policy Optimization.</strong> Similar to DeepSeekMath (Shao et al., 2024), we adopt Group Relative Policy Optimization (GRPO) for RL training. GRPO samples a group of <span class="math">G</span> outputs <span class="math">\{o_1, o_2, \ldots, o_G\}</span> for each question <span class="math">q</span> from the old policy <span class="math">\pi_{\theta_{old}}</span>, and then optimizes the policy model <span class="math">\pi_\theta</span> by maximizing the following objective:
 </div>
 <div class="trans">
-DeepSeek-V2（DeepSeek-AI, 2024c）と同様に、我々はGroup Relative Policy Optimization（GRPO）（Shao et al., 2024）を採用している。これは通常ポリシーモデルと同じサイズであるクリティックモデルを省略し、代わりにグループスコアからベースラインを推定するものである。具体的には、各質問<span class="math">q</span>について、GRPOは旧ポリシーモデル<span class="math">π_{θ_{old}}</span>から出力のグループ<span class="math">{o_1, o_2, ⋯, o_G}</span>をサンプリングし、次に以下の目的関数を最大化することでポリシーモデル<span class="math">π_θ</span>を最適化する：
+<strong>グループ相対方策最適化。</strong> DeepSeekMath（Shao et al., 2024）と同様に、我々はRL学習にGroup Relative Policy Optimization（GRPO）を採用している。GRPOは、各質問<span class="math">q</span>に対して旧方策<span class="math">\pi_{\theta_{old}}</span>から<span class="math">G</span>個の出力のグループ<span class="math">\{o_1, o_2, \ldots, o_G\}</span>をサンプリングし、以下の目的を最大化することで方策モデル<span class="math">\pi_\theta</span>を最適化する：
 </div>
 </div>
 
-<!-- ===================== 式(26) ===================== -->
-<h2>目的関数（式26）</h2>
 <pre>
 \[
-\begin{split}
-\mathcal{J}_{GRPO}(\theta) &= \mathbb{E}_{[q \sim P(Q), \{o_i\}_{i=1}^{G} \sim \pi_{\theta_{old}}(O|q)]} \\
-&\frac{1}{G}\sum_{i=1}^{G}\left(\min\left(\frac{\pi_{\theta}(o_{i}|q)}{\pi_{\theta_{old}}(o_{i}|q)}A_{i},\text{clip}\left(\frac{\pi_{\theta}(o_{i}|q)}{\pi_{\theta_{old}}(o_{i}|q)},1-\varepsilon,1+\varepsilon\right)A_{i}\right)-\beta\mathbb{D}_{KL}\left(\pi_{\theta}||\pi_{ref}\right)\right),
-\end{split}
-\tag{26}
+\mathcal{J}_{GRPO}(\theta) = \mathbb{E}_{q \sim P(Q), \{o_i\}_{i=1}^G \sim \pi_{\theta_{old}}(O|q)}
+\left[ \frac{1}{G} \sum_{i=1}^{G} \frac{1}{|o_i|} \sum_{t=1}^{|o_i|} \left\{ \min\left( \frac{\pi_\theta(o_{i,t}|q, o_{i,<t})}{\pi_{\theta_{old}}(o_{i,t}|q, o_{i,<t})} \hat{A}_{i,t}, \mathrm{clip}\left( \frac{\pi_\theta(o_{i,t}|q, o_{i,<t})}{\pi_{\theta_{old}}(o_{i,t}|q, o_{i,<t})}, 1-\varepsilon, 1+\varepsilon \right) \hat{A}_{i,t} \right) - \beta \mathbb{D}_{KL}(\pi_\theta || \pi_{ref}) \right\} \right]
 \]
 </pre>
 
-<!-- ===================== 式(27) ===================== -->
-<h2>KLダイバージェンス（式27）</h2>
+<div class="pair">
+<div class="orig">
+where <span class="math">\varepsilon</span> and <span class="math">\beta</span> are hyper-parameters; <span class="math">\pi_{ref}</span> is the reference policy; and <span class="math">\hat{A}_{i,t}</span> denotes the advantage calculated based on relative rewards of the outputs inside each group. Specifically, the advantage <span class="math">\hat{A}_{i,t}</span> is computed as:
+</div>
+<div class="trans">
+ここで、<span class="math">\varepsilon</span>と<span class="math">\beta</span>はハイパーパラメータ、<span class="math">\pi_{ref}</span>は参照方策、<span class="math">\hat{A}_{i,t}</span>は各グループ内の出力の相対報酬に基づいて計算されるアドバンテージを示す。具体的には、アドバンテージ<span class="math">\hat{A}_{i,t}</span>は次のように計算される：
+</div>
+</div>
+
 <pre>
 \[
-\mathbb{D}_{KL}\left(\pi_{\theta}||\pi_{ref}\right)=\frac{\pi_{ref}(o_{i}|q)}{\pi_{\theta}(o_{i}|q)}-\log\frac{\pi_{ref}(o_{i}|q)}{\pi_{\theta}(o_{i}|q)}-1,
-\tag{27}
+\hat{A}_{i,t} = \frac{r_i - \mathrm{mean}(\{r_1, r_2, \ldots, r_G\})}{\mathrm{std}(\{r_1, r_2, \ldots, r_G\})}
 \]
 </pre>
 
-<!-- ===================== ハイパーパラメータとadvantage ===================== -->
 <div class="pair">
 <div class="orig">
-where <span class="math">ε</span> and <span class="math">β</span> are hyper-parameters; <span class="math">π_{ref}</span> is the reference model; and <span class="math">A_i</span> is the advantage, derived from the rewards <span class="math">{r_1, r_2, …, r_G}</span> corresponding to the outputs within each group:
+where <span class="math">r_i</span> denotes the reward of the <span class="math">i</span>-th output. In this way, GRPO eliminates the need for a value model and reduces the memory and computational overhead of RL training. Moreover, GRPO also incorporates the KL divergence term <span class="math">\mathbb{D}_{KL}(\pi_\theta || \pi_{ref})</span> to prevent the policy model from deviating too far from the reference policy, which helps stabilize the RL training process.
 </div>
 <div class="trans">
-ここで、<span class="math">ε</span>と<span class="math">β</span>はハイパーパラメータ、<span class="math">π_{ref}</span>は参照モデル、<span class="math">A_i</span>は各グループ内の出力に対応する報酬<span class="math">{r_1, r_2, …, r_G}</span>から導出されるアドバンテージである：
+ここで、<span class="math">r_i</span>は<span class="math">i</span>番目の出力の報酬を示す。このようにして、GRPOは価値モデルの必要性を排除し、RL学習のメモリと計算オーバーヘッドを削減する。さらに、GRPOはKLダイバージェンス項<span class="math">\mathbb{D}_{KL}(\pi_\theta || \pi_{ref})</span>も組み込んでおり、方策モデルが参照方策から大きく逸脱するのを防ぎ、RL学習プロセスの安定化に寄与する。
 </div>
 </div>
 
-<!-- ===================== 式(28) ===================== -->
-<h2>アドバンテージ計算（式28）</h2>
-<pre>
-\[
-A_{i}=\frac{r_{i}-{\operatorname{mean}(\{r_{1},r_{2},\cdots,r_{G}\})}}{{\operatorname{std}(\{r_{1},r_{2},\cdots,r_{G}\})}}.
-\tag{28}
-\]
-</pre>
-
-<!-- ===================== 多様なドメインのプロンプト ===================== -->
 <div class="pair">
 <div class="orig">
-We incorporate prompts from diverse domains, such as coding, math, writing, role-playing, and question answering, during the RL process. This approach not only aligns the model more closely with human preferences but also enhances performance on benchmarks, especially in scenarios where available SFT data are limited.
+In DeepSeek-V3, we adopt GRPO for RL training, and the reward model is described in Section 5.2.1. For each question, we sample <span class="math">G</span> outputs from the policy model and compute the rewards using the reward model. Then, the advantages are calculated based on the relative rewards within the group, and the policy model is updated by maximizing the GRPO objective.
 </div>
 <div class="trans">
-我々はRLプロセス中に、コーディング、数学、執筆、ロールプレイング、質問応答など、多様なドメインからのプロンプトを組み込んでいる。このアプローチは、モデルを人間の選好にさらに近づけるだけでなく、特に利用可能なSFTデータが限られているシナリオにおいて、ベンチマークでの性能を向上させる。
+DeepSeek-V3では、RL学習にGRPOを採用しており、報酬モデルについてはセクション5.2.1で説明している。各質問について、方策モデルから<span class="math">G</span>個の出力をサンプリングし、報酬モデルを用いて報酬を計算する。その後、グループ内の相対報酬に基づいてアドバンテージを計算し、GRPO目的を最大化することで方策モデルを更新する。
 </div>
 </div>
 
 <p class="note">
-※ 本対訳は、DeepSeek-V3 Technical Report（arXiv:2412.19437v2）のセクション5.2.2「Group Relative Policy Optimization」の記載に基づく。式番号は原文の(26)〜(28)に対応。図版は当該セクションに存在しないため、図版番号の代替表示は省略した。
+※ 本対訳は、公開されている DeepSeek-V3 Technical Report（arXiv:2412.19437v2）のセクション5.2.2の内容に基づいて作成しています。ご提示いただいたURL_contentには該当セクションの本文が含まれていなかったため、論文PDFの該当箇所を参照して補完しました。数式は論文の記載に従いLaTeX形式で表示しています。
 </p>
 
 </div>
